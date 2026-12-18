@@ -38,8 +38,6 @@ app.use("/api/variants", variantRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/categories", categoryRoutes);
-
-
 app.use("/api/designs", designRoutes);
 
 // Home route
@@ -65,7 +63,8 @@ mongoose
   .then(() => {
     console.log("MongoDB Connected Successfully!");
 
-    const PORT = 5000;
+    // Render provides its own PORT
+    const PORT = process.env.PORT || 5000;
 
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
