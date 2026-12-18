@@ -127,7 +127,7 @@ function Checkout() {
 
       // 1. Create Razorpay order on backend
       const response = await fetch(
-        "http://localhost:5000/api/payments/create-order",
+        "https://makeitmine-backend.onrender.com/api/payments/create-order",
         {
           method: "POST",
           headers: {
@@ -171,7 +171,7 @@ function Checkout() {
         handler: async function (paymentResponse) {
           try {
             const verifyResponse = await fetch(
-              "http://localhost:5000/api/payments/verify",
+              "https://makeitmine-backend.onrender.com/api/payments/verify",
               {
                 method: "POST",
                 headers: {

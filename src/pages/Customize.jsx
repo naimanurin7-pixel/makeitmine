@@ -211,7 +211,7 @@ function Customize() {
       );
 
       const response = await fetch(
-        "http://localhost:5000/api/products/upload-customer-photo",
+        "https://makeitmine-backend.onrender.com/api/products/upload-customer-photo",
         {
           method: "POST",
           headers: {
@@ -350,7 +350,7 @@ function Customize() {
       formData.append("productId", product._id);
 
       const response = await fetch(
-        "http://localhost:5000/api/products/upload-design-preview",
+        "https://makeitmine-backend.onrender.com/api/products/upload-design-preview",
         {
           method: "POST",
           headers: {

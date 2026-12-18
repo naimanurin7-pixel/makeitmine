@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/designs";
+const API_URL = "https://makeitmine-backend.onrender.com/api/designs";
 
 function MyDesigns() {
   const [designs, setDesigns] = useState([]);

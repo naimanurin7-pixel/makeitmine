@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = "https://makeitmine-backend.onrender.com/api/products";
 
 const fallbackImages = {
   Apparel:

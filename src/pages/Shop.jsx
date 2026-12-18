@@ -2,7 +2,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/products";
+const API_URL = "https://makeitmine-backend.onrender.com/api/products";
 
 const categories = [
   "Apparel",

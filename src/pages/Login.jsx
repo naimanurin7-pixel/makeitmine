@@ -41,7 +41,7 @@ console.log(
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/login",
+        "https://makeitmine-backend.onrender.com/api/auth/login",
         {
           method: "POST",
           headers: {
@@ -79,7 +79,7 @@ console.log(
 
     try {
       const response = await fetch(
-        "http://localhost:5000/api/auth/google",
+        "https://makeitmine-backend.onrender.com/api/auth/google",
         {
           method: "POST",
           headers: {

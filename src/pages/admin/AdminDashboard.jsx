@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from "react";
 
-const API_URL = "http://localhost:5000/api/admin";
-const PRODUCTS_API = "http://localhost:5000/api/products";
+const API_URL = "https://makeitmine-backend.onrender.com/api/admin";
+const PRODUCTS_API = "https://makeitmine-backend.onrender.com/api/products";
 
 const menuItems = [
   { id: "overview", label: "Orders", icon: "receipt_long" },
