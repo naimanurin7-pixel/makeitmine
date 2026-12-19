@@ -1,6 +1,7 @@
 
 import { Link, useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { FaSlidersH, FaTimes } from "react-icons/fa";
 
 const API_URL = "https://makeitmine-backend.onrender.com/api/products";
 
@@ -9,6 +10,8 @@ const categories = [
   "Drinkware",
   "Home & Decor",
   "Tech & Accessories",
+  "Tote Bags",
+  "Photo Frames",
 ];
 
 const colors = [
@@ -28,7 +31,33 @@ const fallbackImages = {
     "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600",
   "Tech & Accessories":
     "https://images.unsplash.com/photo-1603313011101-320f26a4f6f6?w=600",
+  "Tote Bags":
+    "https://images.unsplash.com/photo-1544816155-12df9643f363?w=600",
+  "Photo Frames":
+    "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=600",
 };
+
+function matchesCategory(product, category) {
+  const name = product.name?.toLowerCase() || "";
+
+  if (category === "Tote Bags") {
+    return name.includes("tote");
+  }
+
+  if (category === "Photo Frames") {
+    return name.includes("frame");
+  }
+
+  if (category === "Apparel") {
+    return product.category === "Apparel" && !name.includes("tote");
+  }
+
+  if (category === "Home & Decor") {
+    return product.category === "Home & Decor" && !name.includes("frame");
+  }
+
+  return product.category === category;
+}
 
 function Shop() {
   const [searchParams] = useSearchParams();
@@ -47,14 +76,15 @@ function Shop() {
     useState(validInitialCategory);
   const [maxPrice, setMaxPrice] = useState(1000);
   const [selectedColor, setSelectedColor] = useState("All");
+  const [sortBy, setSortBy] = useState("Popularity");
+
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const [appliedFilters, setAppliedFilters] = useState({
     categories: validInitialCategory,
     maxPrice: 1000,
     color: "All",
   });
-
-  const [sortBy, setSortBy] = useState("Popularity");
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -92,6 +122,8 @@ function Shop() {
       maxPrice,
       color: selectedColor,
     });
+
+    setIsFilterOpen(false);
   }
 
   function resetFilters() {
@@ -111,9 +143,11 @@ function Shop() {
       ?.toLowerCase()
       .includes(search.toLowerCase());
 
-    const matchesCategory =
+    const matchesSelectedCategories =
       appliedFilters.categories.length === 0 ||
-      appliedFilters.categories.includes(product.category);
+      appliedFilters.categories.some((category) =>
+        matchesCategory(product, category)
+      );
 
     const matchesPrice =
       Number(product.price) <= appliedFilters.maxPrice;
@@ -126,7 +160,7 @@ function Shop() {
 
     return (
       matchesSearch &&
-      matchesCategory &&
+      matchesSelectedCategories &&
       matchesPrice &&
       matchesColor
     );
@@ -141,6 +175,122 @@ function Shop() {
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
   }
+
+  const FilterContent = () => (
+    <>
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold text-black">Filters</h2>
+
+        <button
+          onClick={resetFilters}
+          className="text-sm text-gray-500 transition hover:text-pink-600"
+        >
+          Reset
+        </button>
+      </div>
+
+      {/* Category */}
+      <div>
+        <h3 className="mb-3 font-semibold text-black">Category</h3>
+
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+          {categories.map((category) => (
+            <label
+              key={category}
+              className="flex cursor-pointer items-center gap-2 text-sm text-gray-600"
+            >
+              <input
+                type="checkbox"
+                checked={selectedCategories.includes(category)}
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    setSelectedCategories([
+                      ...selectedCategories,
+                      category,
+                    ]);
+                  } else {
+                    setSelectedCategories(
+                      selectedCategories.filter(
+                        (item) => item !== category
+                      )
+                    );
+                  }
+                }}
+                className="accent-pink-500"
+              />
+
+              {category}
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Price Range */}
+      <div>
+        <h3 className="mb-3 font-semibold text-black">Price Range</h3>
+
+        <p className="mb-2 text-sm text-gray-500">
+          $10 – ${maxPrice}
+        </p>
+
+        <input
+          type="range"
+          min="10"
+          max="1000"
+          value={maxPrice}
+          onChange={(e) => setMaxPrice(Number(e.target.value))}
+          className="w-full accent-pink-500"
+        />
+      </div>
+
+      {/* Base Color */}
+      <div>
+        <h3 className="mb-3 font-semibold text-black">Base Color</h3>
+
+        <div className="flex flex-wrap gap-3">
+          {colors.map((color) => (
+            <button
+              key={color.name}
+              type="button"
+              title={color.name}
+              aria-label={color.name}
+              aria-pressed={selectedColor === color.name}
+              onClick={() =>
+                setSelectedColor(
+                  selectedColor === color.name ? "All" : color.name
+                )
+              }
+              className={`h-7 w-7 rounded-full border ${color.style} ${
+                selectedColor === color.name
+                  ? "ring-2 ring-pink-500 ring-offset-2"
+                  : ""
+              }`}
+            />
+          ))}
+        </div>
+
+        <p className="mt-2 text-xs text-gray-500">
+          Selected: {selectedColor}
+        </p>
+      </div>
+
+      <div className="flex gap-3">
+        <button
+          onClick={resetFilters}
+          className="flex-1 rounded-full border border-gray-300 py-3 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+        >
+          Clear All
+        </button>
+
+        <button
+          onClick={applyFilters}
+          className="flex-1 rounded-full bg-black py-3 text-sm font-medium text-white transition hover:bg-pink-500"
+        >
+          Apply Filters
+        </button>
+      </div>
+    </>
+  );
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
@@ -159,144 +309,53 @@ function Shop() {
           </p>
         </div>
 
-        {/* Search and Sort */}
-        <div className="flex w-full flex-col gap-3 sm:flex-row lg:w-auto">
+        {/* Search + Sort + Mobile Filter Icon */}
+        <div className="flex w-full flex-row items-center gap-2 lg:w-auto">
+
           <input
             type="search"
             placeholder="Search T-shirts, mugs..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full min-w-0 rounded-full border border-gray-200 px-4 py-3 text-sm outline-none focus:border-pink-400 sm:w-64"
+            className="min-w-0 flex-1 rounded-full border border-gray-200 px-3 py-3 text-xs outline-none focus:border-pink-400 sm:w-64 sm:flex-none sm:px-4 sm:text-sm"
           />
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="w-full rounded-full border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-pink-400 sm:w-auto"
+            className="w-[34%] shrink-0 rounded-full border border-gray-200 bg-white px-2 py-3 text-xs outline-none focus:border-pink-400 sm:w-auto sm:px-4 sm:text-sm"
           >
             <option>Popularity</option>
             <option>Newest</option>
             <option>Price: Low to High</option>
             <option>Price: High to Low</option>
           </select>
+
+          {/* Mobile Filter Icon */}
+          <button
+            type="button"
+            onClick={() => setIsFilterOpen(true)}
+            aria-label="Open filters"
+            className="flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border border-gray-300 bg-white text-black shadow-sm transition hover:border-pink-400 hover:text-pink-600 lg:hidden"
+          >
+            <FaSlidersH size={17} />
+          </button>
         </div>
+      </div>
+
+      {/* Product Count */}
+      <div className="mb-5 lg:hidden">
+        <p className="text-sm text-gray-500">
+          {filteredProducts.length} products
+        </p>
       </div>
 
       {/* Main Layout */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
 
-        {/* Filters */}
-        <aside className="flex flex-col gap-5 rounded-2xl border border-pink-100 bg-[#fff8fb] p-4 sm:p-6 lg:sticky lg:top-24 lg:col-span-3 lg:self-start">
-
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-black">
-              Filters
-            </h2>
-
-            <button
-              onClick={resetFilters}
-              className="text-sm text-gray-500 transition hover:text-pink-600"
-            >
-              Reset
-            </button>
-          </div>
-
-          {/* Category */}
-          <div>
-            <h3 className="mb-3 font-semibold text-black">
-              Category
-            </h3>
-
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-1">
-              {categories.map((category) => (
-                <label
-                  key={category}
-                  className="flex cursor-pointer items-center gap-2 text-sm text-gray-600"
-                >
-                  <input
-                    type="checkbox"
-                    checked={selectedCategories.includes(category)}
-                    onChange={(e) => {
-                      if (e.target.checked) {
-                        setSelectedCategories([
-                          ...selectedCategories,
-                          category,
-                        ]);
-                      } else {
-                        setSelectedCategories(
-                          selectedCategories.filter(
-                            (item) => item !== category
-                          )
-                        );
-                      }
-                    }}
-                    className="accent-pink-500"
-                  />
-                  {category}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          {/* Price Range */}
-          <div>
-            <h3 className="mb-3 font-semibold text-black">
-              Price Range
-            </h3>
-
-            <p className="mb-2 text-sm text-gray-500">
-              $10 – ${maxPrice}
-            </p>
-
-            <input
-              type="range"
-              min="10"
-              max="1000"
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="w-full accent-pink-500"
-            />
-          </div>
-
-          {/* Base Color */}
-          <div>
-            <h3 className="mb-3 font-semibold text-black">
-              Base Color
-            </h3>
-
-            <div className="flex flex-wrap gap-3">
-              {colors.map((color) => (
-                <button
-                  key={color.name}
-                  type="button"
-                  title={color.name}
-                  aria-label={color.name}
-                  aria-pressed={selectedColor === color.name}
-                  onClick={() =>
-                    setSelectedColor(
-                      selectedColor === color.name ? "All" : color.name
-                    )
-                  }
-                  className={`h-7 w-7 rounded-full border ${color.style} ${
-                    selectedColor === color.name
-                      ? "ring-2 ring-pink-500 ring-offset-2"
-                      : ""
-                  }`}
-                />
-              ))}
-            </div>
-
-            <p className="mt-2 text-xs text-gray-500">
-              Selected: {selectedColor}
-            </p>
-          </div>
-
-          <button
-            onClick={applyFilters}
-            className="w-full rounded-full bg-black py-3 text-sm font-medium text-white transition hover:bg-pink-500"
-          >
-            Apply Filters
-          </button>
+        {/* Desktop Filters */}
+        <aside className="hidden flex-col gap-5 rounded-2xl border border-pink-100 bg-[#fff8fb] p-4 sm:p-6 lg:sticky lg:top-24 lg:col-span-3 lg:flex lg:self-start">
+          <FilterContent />
         </aside>
 
         {/* Products */}
@@ -315,7 +374,7 @@ function Shop() {
             </div>
           ) : (
             <>
-              <p className="mb-4 text-sm text-gray-500">
+              <p className="mb-4 hidden text-sm text-gray-500 lg:block">
                 Showing {filteredProducts.length} products
               </p>
 
@@ -396,6 +455,51 @@ function Shop() {
           )}
         </section>
       </div>
+
+      {/* Mobile Bottom Filter Popup */}
+      {isFilterOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+
+          {/* Background Overlay */}
+          <button
+            type="button"
+            aria-label="Close filters"
+            onClick={() => setIsFilterOpen(false)}
+            className="absolute inset-0 h-full w-full bg-black/50"
+          />
+
+          {/* Bottom Sheet */}
+          <div className="animate-slide-up absolute bottom-0 left-0 max-h-[60vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:p-7">
+
+            <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-gray-300" />
+
+            <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4">
+              {/* <div>
+                <h2 className="text-xl font-bold text-black">
+                  Filter Products
+                </h2>
+                <p className="mt-1 text-xs text-gray-500">
+                  Find your perfect custom product
+                </p>
+              </div> */}
+
+              <button
+                type="button"
+                onClick={() => setIsFilterOpen(false)}
+                aria-label="Close filters"
+                className="rounded-full bg-gray-100 p-3 text-gray-700 transition hover:bg-pink-100 hover:text-pink-600"
+              >
+                <FaTimes />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-6">
+              <FilterContent />
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
