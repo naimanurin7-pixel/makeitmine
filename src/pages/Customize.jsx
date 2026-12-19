@@ -297,6 +297,127 @@ function Customize() {
     setSelectedElement("photo");
   };
 
+
+  // Save customized design to wishlist.
+  const handleSaveDesign = async () => {
+    if (!product?._id) {
+      alert("Product information is missing.");
+      return;
+    }
+
+    if (!uploadedPhoto && !designText.trim()) {
+      alert("Please upload a photo or add some text to your design.");
+      return;
+    }
+
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      alert("Please login before saving your design.");
+      navigate("/login");
+      return;
+    }
+
+    if (!previewRef.current || uploading || savingDesign) return;
+
+    try {
+      setSavingDesign(true);
+      setIsExporting(true);
+
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+
+      const blob = await toBlob(previewRef.current, {
+        cacheBust: true,
+        pixelRatio: 2,
+        backgroundColor: "#ffffff",
+      });
+
+      if (!blob) {
+        throw new Error("Could not create your design preview.");
+      }
+
+      const formData = new FormData();
+      formData.append("image", blob, "customized-product.png");
+      formData.append("productId", product._id);
+
+      const response = await fetch(
+        "https://makeitmine-backend.onrender.com/api/products/upload-design-preview",
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Design preview upload failed.");
+      }
+
+      if (!data.previewImage) {
+        throw new Error("The server did not return the preview image.");
+      }
+
+      const newWishlistItem = {
+        _id: `custom-${Date.now()}`,
+        productId: product._id,
+        name: `Custom ${product.name}`,
+        price: totalPrice,
+        image: data.previewImage,
+        images: [data.previewImage],
+        isCustomDesign: true,
+        uploadedPhoto,
+        designText,
+        designDetails: {
+          placement,
+          printSize,
+          productColor,
+          size: isApparel ? size : null,
+          designText,
+          textColor,
+          fontSize,
+          photoFilter,
+          photoPosition,
+          textPosition,
+          photoScale,
+          photoRotation,
+          textRotation,
+        },
+      };
+
+      let existingWishlist = [];
+
+      try {
+        existingWishlist = JSON.parse(
+          localStorage.getItem("wishlist") || "[]"
+        );
+
+        if (!Array.isArray(existingWishlist)) {
+          existingWishlist = [];
+        }
+      } catch {
+        existingWishlist = [];
+      }
+
+      localStorage.setItem(
+        "wishlist",
+        JSON.stringify([...existingWishlist, newWishlistItem])
+      );
+
+      alert("Your customized design has been saved to your wishlist!");
+      navigate("/wishlist");
+    } catch (error) {
+      console.error("Save design error:", error);
+      alert(error.message || "Unable to save your design.");
+    } finally {
+      setIsExporting(false);
+      setSavingDesign(false);
+    }
+  };
+
   // Capture the complete customized product and add it to cart.
   const handleAddToCart = async () => {
     if (!product?._id) {
@@ -1032,18 +1153,16 @@ function Customize() {
                     : `Add to Cart · $${totalPrice.toFixed(2)}`}
               </button>
 
-              <button
-                type="button"
-                onClick={() =>
-                  alert(
-                    "Your uploaded photo is saved. Your editor changes will be included when you add the product to your cart."
-                  )
-                }
-                disabled={savingDesign}
-                className="mt-3 w-full rounded-full border border-gray-300 py-3 text-sm transition hover:border-pink-400 hover:bg-white disabled:opacity-50"
-              >
-                Save Design
-              </button>
+              
+<button
+  type="button"
+  onClick={handleSaveDesign}
+  disabled={savingDesign || uploading}
+  className="mt-3 w-full rounded-full border border-gray-300 py-3 text-sm transition hover:border-pink-400 hover:bg-white disabled:opacity-50"
+>
+  {savingDesign ? "Saving Design..." : "Save Design"}
+</button>
+
             </div>
           </section>
         </aside>

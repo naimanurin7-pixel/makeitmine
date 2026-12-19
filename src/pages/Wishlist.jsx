@@ -81,7 +81,7 @@ function Wishlist() {
               >
                 {/* PRODUCT IMAGE */}
                 <Link
-                  to={`/product/${product._id}`}
+                  to={`/product/${product.productId || product._id}`}
                   className="block overflow-hidden bg-gray-50"
                 >
                   <img
@@ -110,7 +110,7 @@ function Wishlist() {
                   <div className="mt-3 flex gap-2 sm:mt-4">
 
                     <Link
-                      to={`/product/${product._id}`}
+                      to={`/product/${product.productId || product._id}`}
                       className="flex min-w-0 flex-1 items-center justify-center gap-1 rounded-full bg-black px-2 py-2.5 text-xs font-medium text-white transition hover:bg-pink-500 sm:gap-2 sm:text-sm"
                     >
                       <span>View Product</span>

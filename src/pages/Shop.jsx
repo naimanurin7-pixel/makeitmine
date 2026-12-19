@@ -274,6 +274,7 @@ function Shop() {
         </p>
       </div>
 
+      {/* Action Buttons */}
       <div className="flex gap-3">
         <button
           onClick={resetFilters}
@@ -456,7 +457,7 @@ function Shop() {
         </section>
       </div>
 
-      {/* Mobile Bottom Filter Popup */}
+      {/* Compact Mobile Bottom Filter Popup */}
       {isFilterOpen && (
         <div className="fixed inset-0 z-50 lg:hidden">
 
@@ -468,33 +469,148 @@ function Shop() {
             className="absolute inset-0 h-full w-full bg-black/50"
           />
 
-          {/* Bottom Sheet */}
-          <div className="animate-slide-up absolute bottom-0 left-0 max-h-[60vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:p-7">
+          {/* Compact Bottom Sheet */}
+          <div className="animate-slide-up absolute bottom-0 left-0 w-full rounded-t-3xl bg-white px-4 pb-5 pt-3 shadow-2xl">
 
-            <div className="mx-auto mb-5 h-1.5 w-12 rounded-full bg-gray-300" />
+            {/* Handle */}
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-gray-300" />
 
-            <div className="mb-5 flex items-center justify-between border-b border-gray-100 pb-4">
-              {/* <div>
-                <h2 className="text-xl font-bold text-black">
-                  Filter Products
+            <div className="flex flex-col gap-4">
+
+              {/* Heading + Reset + Close */}
+              <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+                <h2 className="text-lg font-bold text-black">
+                  Filters
                 </h2>
-                <p className="mt-1 text-xs text-gray-500">
-                  Find your perfect custom product
+
+                <div className="flex items-center gap-4">
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="text-sm text-gray-500 transition hover:text-pink-600"
+                  >
+                    Reset
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsFilterOpen(false)}
+                    aria-label="Close filters"
+                    className="rounded-full bg-gray-100 p-2 text-gray-700 transition hover:bg-pink-100 hover:text-pink-600"
+                  >
+                    <FaTimes size={15} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Category */}
+              <div>
+                <h3 className="mb-2 text-sm font-semibold text-black">
+                  Category
+                </h3>
+
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  {categories.map((category) => (
+                    <label
+                      key={category}
+                      className="flex cursor-pointer items-center gap-2 text-xs text-gray-600"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedCategories.includes(category)}
+                        onChange={(e) => {
+                          if (e.target.checked) {
+                            setSelectedCategories([
+                              ...selectedCategories,
+                              category,
+                            ]);
+                          } else {
+                            setSelectedCategories(
+                              selectedCategories.filter(
+                                (item) => item !== category
+                              )
+                            );
+                          }
+                        }}
+                        className="accent-pink-500"
+                      />
+
+                      {category}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Price Range */}
+              <div>
+                <h3 className="mb-1 text-sm font-semibold text-black">
+                  Price Range
+                </h3>
+
+                <p className="mb-1 text-xs text-gray-500">
+                  $10 – ${maxPrice}
                 </p>
-              </div> */}
 
-              <button
-                type="button"
-                onClick={() => setIsFilterOpen(false)}
-                aria-label="Close filters"
-                className="rounded-full bg-gray-100 p-3 text-gray-700 transition hover:bg-pink-100 hover:text-pink-600"
-              >
-                <FaTimes />
-              </button>
-            </div>
+                <input
+                  type="range"
+                  min="10"
+                  max="1000"
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(Number(e.target.value))}
+                  className="w-full accent-pink-500"
+                />
+              </div>
 
-            <div className="flex flex-col gap-6">
-              <FilterContent />
+              {/* Base Color */}
+              <div>
+                <h3 className="mb-2 text-sm font-semibold text-black">
+                  Base Color
+                </h3>
+
+                <div className="flex flex-wrap gap-3">
+                  {colors.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      title={color.name}
+                      aria-label={color.name}
+                      aria-pressed={selectedColor === color.name}
+                      onClick={() =>
+                        setSelectedColor(
+                          selectedColor === color.name ? "All" : color.name
+                        )
+                      }
+                      className={`h-6 w-6 rounded-full border ${color.style} ${
+                        selectedColor === color.name
+                          ? "ring-2 ring-pink-500 ring-offset-2"
+                          : ""
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <p className="mt-1 text-xs text-gray-500">
+                  Selected: {selectedColor}
+                </p>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-3 pt-1">
+                <button
+                  onClick={resetFilters}
+                  className="flex-1 rounded-full border border-gray-300 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100"
+                >
+                  Clear All
+                </button>
+
+                <button
+                  onClick={applyFilters}
+                  className="flex-1 rounded-full bg-black py-2.5 text-sm font-medium text-white transition hover:bg-pink-500"
+                >
+                  Apply Filters
+                </button>
+              </div>
+
             </div>
           </div>
         </div>
