@@ -2,7 +2,6 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const nodemailer = require("nodemailer");
 const crypto = require("crypto");
 const { OAuth2Client } = require("google-auth-library");
 
@@ -12,25 +11,118 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
-// Google OAuth client
+// ==========================
+// GOOGLE LOGIN CLIENT
+// ==========================
+
 const googleClient = new OAuth2Client(
   process.env.GOOGLE_CLIENT_ID
 );
-console.log("Backend Google Client ID loaded:", !!process.env.GOOGLE_CLIENT_ID);
-console.log("Backend Google Client ID length:", process.env.GOOGLE_CLIENT_ID?.length);
 
-// Gmail transporter
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS
-  }
+// ==========================
+// GMAIL API OAUTH CLIENT
+// ==========================
+
+const gmailOAuthClient = new OAuth2Client(
+  process.env.GMAIL_CLIENT_ID,
+  process.env.GMAIL_CLIENT_SECRET,
+  "https://developers.google.com/oauthplayground"
+);
+
+gmailOAuthClient.setCredentials({
+  refresh_token: process.env.GMAIL_REFRESH_TOKEN
 });
+
+// ==========================
+// SEND EMAIL USING GMAIL API
+// ==========================
+
+async function sendOtpEmail(to, name, otp) {
+  try {
+    if (
+      !process.env.GMAIL_CLIENT_ID ||
+      !process.env.GMAIL_CLIENT_SECRET ||
+      !process.env.GMAIL_REFRESH_TOKEN ||
+      !process.env.EMAIL_USER
+    ) {
+      throw new Error("Gmail API environment variables are missing");
+    }
+
+    // Get a fresh access token automatically
+    const tokenResponse = await gmailOAuthClient.getAccessToken();
+
+    const accessToken =
+      typeof tokenResponse === "string"
+        ? tokenResponse
+        : tokenResponse.token;
+
+    if (!accessToken) {
+      throw new Error("Unable to generate Gmail access token");
+    }
+
+    // Create email content
+    const emailMessage = [
+      `From: MakeItMine <${process.env.EMAIL_USER}>`,
+      `To: ${to}`,
+      "Subject: MakeItMine - Email Verification",
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8",
+      "",
+      `Hello ${name},`,
+      "",
+      `Your MakeItMine verification OTP is: ${otp}`,
+      "",
+      "This OTP expires in 5 minutes.",
+      "",
+      "Please do not share this code with anyone.",
+      "",
+      "Thank you,",
+      "MakeItMine Team"
+    ].join("\r\n");
+
+    // Convert email to Base64URL
+    const encodedEmail = Buffer
+      .from(emailMessage)
+      .toString("base64url");
+
+    // Send email through Gmail API
+    const response = await fetch(
+      "https://gmail.googleapis.com/gmail/v1/users/me/messages/send",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          raw: encodedEmail
+        })
+      }
+    );
+
+    const responseData = await response.json();
+
+    if (!response.ok) {
+      console.error("Gmail API error:", responseData);
+      throw new Error(
+        responseData.error?.message || "Gmail API failed to send email"
+      );
+    }
+
+    console.log("OTP email sent successfully:", responseData.id);
+
+    return responseData;
+
+  } catch (error) {
+    console.error("Gmail sending error:", error.message);
+    throw error;
+  }
+}
 
 // ==========================
 // SEND REGISTRATION OTP
 // ==========================
+
 router.post("/register/send-otp", async (req, res) => {
   try {
     const { name, email, password } = req.body;
@@ -87,23 +179,13 @@ router.post("/register/send-otp", async (req, res) => {
       }
     );
 
-    // Send OTP email
+    // Send OTP using Gmail API
     try {
-      await transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: normalizedEmail,
-        subject: "MakeItMine - Email Verification",
-        text: `Hello ${name},
-
-Your MakeItMine verification OTP is: ${otp}
-
-This OTP expires in 5 minutes.
-
-Please do not share this code with anyone.
-
-Thank you,
-MakeItMine Team`
-      });
+      await sendOtpEmail(
+        normalizedEmail,
+        name.trim(),
+        otp
+      );
     } catch (emailError) {
       await PendingRegistration.deleteOne({
         email: normalizedEmail
@@ -125,10 +207,10 @@ MakeItMine Team`
   }
 });
 
-
 // ==========================
 // VERIFY OTP AND REGISTER
 // ==========================
+
 router.post("/register/verify-otp", async (req, res) => {
   try {
     const { email, otp } = req.body;
@@ -236,10 +318,10 @@ router.post("/register/verify-otp", async (req, res) => {
   }
 });
 
-
 // ==========================
 // LOGIN API
 // ==========================
+
 router.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -297,21 +379,13 @@ router.post("/login", async (req, res) => {
   }
 });
 
-
 // ==========================
 // GOOGLE LOGIN / REGISTER
 // ==========================
+
 router.post("/google", async (req, res) => {
   try {
     const { credential } = req.body;
-    const tokenPayload = JSON.parse(
-  Buffer.from(credential.split(".")[1], "base64url").toString()
-);
-
-console.log(
-  "Google audience matches backend:",
-  tokenPayload.aud === process.env.GOOGLE_CLIENT_ID
-);
 
     if (!credential) {
       return res.status(400).json({
@@ -396,10 +470,10 @@ console.log(
   }
 });
 
-
 // ==========================
 // PROTECTED PROFILE API
 // ==========================
+
 router.get("/profile", authMiddleware, async (req, res) => {
   try {
     const user = await User.findById(req.userId).select("-password");
